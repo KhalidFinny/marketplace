@@ -81,7 +81,7 @@ node --env-file=.env.local scripts/create-webhook.mjs https://your-app.example.c
 
 Save the printed `whsec_...` value as `STRIPE_WEBHOOK_SECRET` and restart or redeploy. The webhook listens for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `account.updated`.
 
-Sellers visit `/connect`, enter the email used on their listings, and finish Stripe's hosted onboarding. Listings from sellers with charges enabled show **Buy Now**; Checkout is created on the seller's connected account with a 10% application fee. After payment, the order is stored in `orders`, the listing is marked `sold`, and `/orders/success` shows the confirmation.
+Sellers visit `/connect`, enter the email used on their listings, and finish Stripe's hosted onboarding. Listings from sellers with charges enabled show **Buy Now**; Checkout is created on the seller's connected account with a 10% application fee. Checkout retries reuse an `Idempotency-Key` so duplicate sessions are not created. After payment, the order is stored in `orders`, the listing is marked `sold`, and `/orders/success` shows the confirmation.
 
 ## How it works
 

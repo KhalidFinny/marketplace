@@ -31,6 +31,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Listing not found." }, { status: 400 });
   }
 
+  const providedIdempotencyKey = request.headers.get("idempotency-key")?.trim();
+  if (providedIdempotencyKey && !UUID_PATTERN.test(providedIdempotencyKey)) {
+    return NextResponse.json({ error: "Invalid checkout request." }, { status: 400 });
+  }
+  const idempotencyKey = providedIdempotencyKey ?? crypto.randomUUID();
+
   if (!hasStripeConfig() || !hasSupabaseAdminConfig()) {
     return NextResponse.json({ error: "Stripe payments are not configured yet." }, { status: 503 });
   }
@@ -102,7 +108,10 @@ export async function POST(request: Request) {
         success_url: `${baseUrl}/orders/success?session_id={CHECKOUT_SESSION_ID}&listing_id=${listing.id}`,
         cancel_url: `${baseUrl}/listing/${listing.id}?checkout=canceled`,
       },
-      { stripeAccount: sellerAccount.stripe_account_id },
+      {
+        stripeAccount: sellerAccount.stripe_account_id,
+        idempotencyKey: `checkout:${listing.id}:${idempotencyKey}`,
+      },
     );
 
     if (!session.url) {

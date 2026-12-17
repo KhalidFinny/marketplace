@@ -172,13 +172,38 @@ export async function isSellerOnboardingComplete(sellerEmail: string): Promise<b
   }
 }
 
+async function markListingSold(
+  admin: SupabaseClient<Database>,
+  listing: ListingRecord,
+): Promise<ListingRecord> {
+  if (listing.status === "sold") return listing;
+
+  const { data: updatedListing, error } = await admin
+    .from("listings")
+    .update({ status: "sold" })
+    .eq("id", listing.id)
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return updatedListing;
+}
+
+type RecordPaidOrderInput = {
+  session: Stripe.Checkout.Session;
+  stripeAccountId: string;
+  listing?: ListingRecord;
+  sellerAccount?: SellerAccountRecord;
+  existingOrder?: OrderRecord | null;
+};
+
 export async function recordPaidOrder({
   session,
   stripeAccountId,
-}: {
-  session: Stripe.Checkout.Session;
-  stripeAccountId: string;
-}): Promise<{ order: OrderRecord; listing: ListingRecord } | null> {
+  listing: preloadedListing,
+  sellerAccount: preloadedSellerAccount,
+  existingOrder: preloadedExistingOrder,
+}: RecordPaidOrderInput): Promise<{ order: OrderRecord; listing: ListingRecord } | null> {
   if (session.payment_status !== "paid") return null;
 
   const listingId = session.metadata?.listing_id;
@@ -187,16 +212,24 @@ export async function recordPaidOrder({
   }
 
   const admin = getSupabaseAdmin();
-  const { data: listing, error: listingError } = await admin
-    .from("listings")
-    .select("*")
-    .eq("id", listingId)
-    .maybeSingle();
+  let listing = preloadedListing;
+  if (!listing) {
+    const { data, error } = await admin
+      .from("listings")
+      .select("*")
+      .eq("id", listingId)
+      .maybeSingle();
 
-  if (listingError) throw listingError;
-  if (!listing) throw new Error("Listing for Checkout session was not found.");
+    if (error) throw error;
+    if (!data) throw new Error("Listing for Checkout session was not found.");
+    listing = data;
+  }
+  if (listing.id !== listingId) {
+    throw new Error("Checkout session listing does not match the loaded listing.");
+  }
 
-  const sellerAccount = await getSellerAccountByEmail(listing.seller_email);
+  const sellerAccount =
+    preloadedSellerAccount ?? (await getSellerAccountByEmail(listing.seller_email));
   if (!sellerAccount || sellerAccount.stripe_account_id !== stripeAccountId) {
     throw new Error("Checkout session account does not match the listing seller.");
   }
@@ -214,15 +247,18 @@ export async function recordPaidOrder({
   const rawBuyerEmail = session.customer_details?.email?.trim() ?? null;
   const buyerEmail = rawBuyerEmail && isValidEmail(rawBuyerEmail) ? rawBuyerEmail : null;
 
-  const { data: existingOrder, error: existingOrderError } = await admin
-    .from("orders")
-    .select("*")
-    .eq("stripe_session_id", session.id)
-    .maybeSingle();
+  let order = preloadedExistingOrder;
+  if (order === undefined) {
+    const { data: existingOrder, error: existingOrderError } = await admin
+      .from("orders")
+      .select("*")
+      .eq("stripe_session_id", session.id)
+      .maybeSingle();
 
-  if (existingOrderError) throw existingOrderError;
+    if (existingOrderError) throw existingOrderError;
+    order = existingOrder;
+  }
 
-  let order = existingOrder;
   if (!order) {
     const { data: insertedOrder, error: insertError } = await admin
       .from("orders")
@@ -256,16 +292,7 @@ export async function recordPaidOrder({
     }
   }
 
-  const { data: updatedListing, error: updateError } = await admin
-    .from("listings")
-    .update({ status: "sold" })
-    .eq("id", listing.id)
-    .select("*")
-    .single();
-
-  if (updateError) throw updateError;
-
-  return { order, listing: updatedListing };
+  return { order, listing: await markListingSold(admin, listing) };
 }
 
 export async function confirmCheckoutSessionForListing(
@@ -275,14 +302,22 @@ export async function confirmCheckoutSessionForListing(
   if (!isCheckoutSessionId(sessionId) || !UUID_PATTERN.test(listingId)) return null;
 
   const admin = getSupabaseAdmin();
-  const { data: listing, error: listingError } = await admin
-    .from("listings")
-    .select("*")
-    .eq("id", listingId)
-    .maybeSingle();
+  const [orderResult, listingResult] = await Promise.all([
+    admin.from("orders").select("*").eq("stripe_session_id", sessionId).maybeSingle(),
+    admin.from("listings").select("*").eq("id", listingId).maybeSingle(),
+  ]);
 
-  if (listingError) throw listingError;
+  if (orderResult.error) throw orderResult.error;
+  if (listingResult.error) throw listingResult.error;
+
+  const listing = listingResult.data;
   if (!listing) return null;
+
+  const existingOrder = orderResult.data;
+  if (existingOrder) {
+    if (existingOrder.listing_id !== listing.id) return null;
+    return { order: existingOrder, listing: await markListingSold(admin, listing) };
+  }
 
   const sellerAccount = await getSellerAccountByEmail(listing.seller_email);
   if (!sellerAccount) return null;
@@ -297,5 +332,8 @@ export async function confirmCheckoutSessionForListing(
   return recordPaidOrder({
     session,
     stripeAccountId: sellerAccount.stripe_account_id,
+    listing,
+    sellerAccount,
+    existingOrder: null,
   });
 }
