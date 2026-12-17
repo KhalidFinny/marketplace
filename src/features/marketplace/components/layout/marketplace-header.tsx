@@ -1,4 +1,4 @@
-import { Plus, Store } from "lucide-react";
+import { CreditCard, Plus, Store } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/shared/components/ui/button";
 
@@ -13,12 +13,28 @@ export function MarketplaceHeader() {
           <Store aria-hidden="true" className="h-[18px] w-[18px] text-primary" />
           MARKETPLACE
         </Link>
-        <Button asChild className="h-11 px-3.5 sm:px-4">
-          <Link href="/create">
-            <Plus aria-hidden="true" className="h-4 w-4" />
-            Create listing
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            asChild
+            variant="secondary"
+            size="icon"
+            className="sm:hidden"
+            aria-label="Connect with Stripe"
+          >
+            <Link href="/connect">
+              <CreditCard aria-hidden="true" className="h-4 w-4" />
+            </Link>
+          </Button>
+          <Button asChild variant="secondary" className="hidden h-11 px-3.5 sm:inline-flex sm:px-4">
+            <Link href="/connect">Connect with Stripe</Link>
+          </Button>
+          <Button asChild className="h-11 px-3.5 sm:px-4">
+            <Link href="/create">
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              Create listing
+            </Link>
+          </Button>
+        </div>
       </div>
     </header>
   );

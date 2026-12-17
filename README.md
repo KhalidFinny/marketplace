@@ -9,6 +9,9 @@ A full-stack buy-and-sell marketplace where people can post items with photos, b
 - Filter by price range and location, and sort by newest or price.
 - Open a listing to view its photo carousel, description, location map, seller information, and listed time.
 - Message sellers from a dialog without requiring a buyer email. Messages are stored in Supabase and sent to the seller by email.
+- Connect with Stripe as a seller using the email on your listings, complete Stripe-hosted onboarding, and receive payouts for sales.
+- Buy Now checkout on listings from onboarded sellers, with a 10% marketplace fee and order confirmation by webhook.
+- Listings are marked Sold after a completed payment.
 - Validate forms in the browser and enforce access rules, data constraints, and storage limits in Supabase.
 - Responsive layouts, keyboard focus states, loading skeletons, empty states, and error pages.
 
@@ -20,6 +23,7 @@ A full-stack buy-and-sell marketplace where people can post items with photos, b
 - Radix UI primitives with shared components
 - [Supabase](https://supabase.com) Postgres, Row Level Security, RPC, and Storage
 - [Brevo](https://www.brevo.com) for seller notification emails
+- [Stripe Connect](https://stripe.com/connect) for seller onboarding, checkout, and payouts
 - Bun and Biome for package management, linting, and formatting
 
 ## Getting started
@@ -37,16 +41,20 @@ Open http://localhost:3000.
 
 ### Environment variables
 
-| Variable                        | Required   | Description                                  |
-| ------------------------------- | ---------- | -------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`      | Yes        | Supabase project URL                         |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes        | Supabase publishable/anon key                |
-| `NEXT_PUBLIC_SITE_URL`          | No         | Canonical site URL for metadata              |
-| `BREVO_API_KEY`                 | No         | Brevo API key for seller notification emails |
-| `EMAIL_FROM`                    | With Brevo | Verified Brevo sender address                |
-| `EMAIL_FROM_NAME`               | No         | Sender display name; defaults to Marketplace |
+| Variable                             | Required    | Description                                              |
+| ------------------------------------ | ----------- | -------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`           | Yes         | Supabase project URL                                     |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`      | Yes         | Supabase publishable/anon key                            |
+| `SUPABASE_SERVICE_ROLE_KEY`          | With Stripe | Server-only Supabase key for seller accounts and orders  |
+| `NEXT_PUBLIC_SITE_URL`               | No          | Canonical site URL for metadata and Stripe redirect URLs |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | With Stripe | Stripe sandbox publishable key                           |
+| `STRIPE_SECRET_KEY`                  | With Stripe | Stripe sandbox secret key                                |
+| `STRIPE_WEBHOOK_SECRET`              | With Stripe | Signing secret for the Connect webhook endpoint          |
+| `BREVO_API_KEY`                      | No          | Brevo API key for seller notification emails             |
+| `EMAIL_FROM`                         | With Brevo  | Verified Brevo sender address                            |
+| `EMAIL_FROM_NAME`                    | No          | Sender display name; defaults to Marketplace             |
 
-Only the publishable/anon Supabase key belongs in the browser. Keep `.env.local`, service role keys, Brevo keys, and access tokens out of version control.
+Only the publishable Supabase anon key and Stripe publishable key are safe for the browser. Keep `.env.local`, Supabase service role keys, Stripe secret keys, webhook secrets, Brevo keys, and access tokens out of version control.
 
 ### Database setup
 
@@ -57,8 +65,23 @@ Create a Supabase project, then apply the SQL files in `supabase/migrations/` in
 - `browse_listings` and `listing_locations` RPCs for filtering and search.
 - The public `listing-images` Storage bucket with JPEG-only upload rules.
 - Seed listings and local gallery images for trying the app immediately.
+- Seller connected accounts, orders, and listing Sold status for Stripe Connect.
 
-The app uses the publishable/anon key with RLS and database constraints enforcing what anonymous visitors can read and write. Never add a service role key or secret key to the client app.
+The app uses the publishable/anon key with RLS and database constraints enforcing what anonymous visitors can read and write. Seller accounts and orders are server-only and use `SUPABASE_SERVICE_ROLE_KEY` in server routes. Never add a service role key or secret key to the client app.
+
+### Stripe Connect setup
+
+1. In the Stripe Dashboard sandbox, enable Connect with merchants collecting payments directly.
+2. Copy the sandbox publishable and secret keys into `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` and `STRIPE_SECRET_KEY`.
+3. Deploy or expose a public HTTPS URL, then register the Connect webhook:
+
+```bash
+node --env-file=.env.local scripts/create-webhook.mjs https://your-app.example.com
+```
+
+Save the printed `whsec_...` value as `STRIPE_WEBHOOK_SECRET` and restart or redeploy. The webhook listens for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `account.updated`.
+
+Sellers visit `/connect`, enter the email used on their listings, and finish Stripe's hosted onboarding. Listings from sellers with charges enabled show **Buy Now**; Checkout is created on the seller's connected account with a 10% application fee. After payment, the order is stored in `orders`, the listing is marked `sold`, and `/orders/success` shows the confirmation.
 
 ## How it works
 
@@ -82,6 +105,9 @@ src/
     listing/[id]/page.tsx   Listing detail page
     api/messages/route.ts   Save message and send notification email
     api/search/suggestions/route.ts  Keyword suggestions
+    api/stripe/             Connect onboarding, checkout, and webhook routes
+    connect/                Seller Stripe onboarding and status pages
+    orders/success/         Order confirmation page
   features/marketplace/
     lib/                    Categories, validation, Supabase queries, upload, email
     hooks/                  Create-listing and message-seller form state
@@ -96,6 +122,7 @@ src/
   styles/globals.css        Tailwind theme tokens
 supabase/migrations/        SQL migrations
 public/mockup/listings/     Seed listing photos
+scripts/                    Stripe webhook registration helper
 ```
 
 ## Scripts
@@ -113,8 +140,9 @@ public/mockup/listings/     Seed listing photos
 
 1. Push the repository to your Git host.
 2. Import it into Vercel or your Next.js host.
-3. Add the required environment variables.
+3. Add the required environment variables, including the Supabase service role key and Stripe sandbox keys.
 4. Deploy. No build configuration changes are required.
+5. Register the production webhook with `scripts/create-webhook.mjs` and add `STRIPE_WEBHOOK_SECRET`.
 
 For email notifications, verify the sender in Brevo and authorize your production server's outbound IP if required.
 

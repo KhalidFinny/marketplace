@@ -11,9 +11,11 @@ import { MESSAGE_MAX_LENGTH } from "@/shared/lib/validation";
 export function MessageSellerDialog({
   listingId,
   sellerEmail,
+  buttonVariant = "primary",
 }: {
   listingId: string;
   sellerEmail: string;
+  buttonVariant?: "primary" | "secondary";
 }) {
   const { message, errors, submitError, isSubmitting, isSent, updateMessage, handleSubmit, reset } =
     useMessageSeller({ listingId });
@@ -57,7 +59,7 @@ export function MessageSellerDialog({
           </button>
         </div>
       ) : (
-        <Button type="button" onClick={openDialog} className="w-full">
+        <Button type="button" variant={buttonVariant} onClick={openDialog} className="w-full">
           <MessageCircle aria-hidden="true" className="h-4 w-4" />
           Message seller
         </Button>

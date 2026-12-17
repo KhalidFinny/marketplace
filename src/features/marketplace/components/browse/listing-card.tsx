@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Listing } from "@/features/marketplace/lib/listing";
 import { formatPrice, formatRelativeTime } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
+import { SoldOverlay } from "../sold-overlay";
 import { CategoryIcon } from "./category-icon";
 
 export function ListingCard({
@@ -24,9 +26,13 @@ export function ListingCard({
           fill
           priority={priority}
           sizes="(min-width: 1024px) 300px, (min-width: 768px) 250px, 48vw"
-          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          className={cn(
+            "object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100",
+            listing.status === "sold" && "grayscale",
+          )}
         />
-        <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-xs font-semibold leading-none text-foreground">
+        {listing.status === "sold" ? <SoldOverlay /> : null}
+        <span className="absolute bottom-2 left-2 z-20 inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-xs font-semibold leading-none text-foreground">
           <CategoryIcon category={listing.category} className="h-3.5 w-3.5 text-primary" />
           {listing.category}
         </span>

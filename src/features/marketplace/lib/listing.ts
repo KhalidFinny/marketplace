@@ -1,6 +1,8 @@
 import { isValidEmail } from "@/shared/lib/validation";
 import { type Category, isCategory } from "./categories";
 
+export type ListingStatus = "available" | "sold";
+
 export type Listing = {
   id: string;
   title: string;
@@ -12,14 +14,16 @@ export type Listing = {
   image_urls: string[];
   images: string[];
   location: string;
+  status: ListingStatus;
   created_at: string;
   updated_at: string;
 };
 
-export type ListingRow = Omit<Listing, "price" | "category" | "images"> & {
+export type ListingRow = Omit<Listing, "price" | "category" | "images" | "status"> & {
   price: number | string;
   category: string;
   image_urls?: string[] | null;
+  status?: string | null;
 };
 
 export function toListing(row: ListingRow): Listing {
@@ -36,6 +40,7 @@ export function toListing(row: ListingRow): Listing {
     ...row,
     image_urls: extraImages,
     images: Array.from(new Set([row.image_url, ...extraImages])),
+    status: row.status === "sold" ? "sold" : "available",
     price,
     category: row.category,
   };

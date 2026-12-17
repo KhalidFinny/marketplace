@@ -4,6 +4,7 @@ import { cache } from "react";
 import { ListingDetail } from "@/features/marketplace/components/detail/listing-detail";
 import { UUID_PATTERN } from "@/features/marketplace/lib/listing";
 import { getListingById } from "@/features/marketplace/lib/listings";
+import { isSellerOnboardingComplete } from "@/features/marketplace/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
@@ -34,5 +35,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
   if (!UUID_PATTERN.test(id)) notFound();
   const listing = await getListing(id);
   if (!listing) notFound();
-  return <ListingDetail listing={listing} />;
+  const canPurchase =
+    listing.status === "available" ? await isSellerOnboardingComplete(listing.seller_email) : false;
+  return <ListingDetail listing={listing} canPurchase={canPurchase} />;
 }

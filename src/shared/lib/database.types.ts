@@ -8,8 +8,34 @@ export type ListingRecord = {
   image_url: string;
   image_urls: string[];
   location: string;
+  status: "available" | "sold";
   created_at: string;
   updated_at: string;
+};
+
+export type SellerAccountRecord = {
+  seller_email: string;
+  stripe_account_id: string;
+  charges_enabled: boolean;
+  details_submitted: boolean;
+  onboarding_complete: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type OrderRecord = {
+  id: string;
+  listing_id: string;
+  seller_email: string;
+  seller_stripe_account_id: string;
+  stripe_session_id: string;
+  stripe_payment_intent_id: string | null;
+  buyer_email: string | null;
+  amount_total_cents: number;
+  platform_fee_cents: number;
+  currency: string;
+  status: "paid";
+  created_at: string;
 };
 
 export type MessageRecord = {
@@ -36,10 +62,44 @@ export type Database = {
           image_url: string;
           image_urls?: string[];
           location?: string;
+          status?: "available" | "sold";
           created_at?: string;
           updated_at?: string;
         };
         Update: Partial<ListingRecord>;
+        Relationships: [];
+      };
+      seller_accounts: {
+        Row: SellerAccountRecord;
+        Insert: {
+          seller_email: string;
+          stripe_account_id: string;
+          charges_enabled?: boolean;
+          details_submitted?: boolean;
+          onboarding_complete?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<SellerAccountRecord>;
+        Relationships: [];
+      };
+      orders: {
+        Row: OrderRecord;
+        Insert: {
+          id?: string;
+          listing_id: string;
+          seller_email: string;
+          seller_stripe_account_id: string;
+          stripe_session_id: string;
+          stripe_payment_intent_id?: string | null;
+          buyer_email?: string | null;
+          amount_total_cents: number;
+          platform_fee_cents: number;
+          currency?: string;
+          status?: "paid";
+          created_at?: string;
+        };
+        Update: Partial<OrderRecord>;
         Relationships: [];
       };
       messages: {

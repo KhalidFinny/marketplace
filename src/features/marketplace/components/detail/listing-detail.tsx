@@ -2,11 +2,18 @@ import { ChevronLeft, Clock, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { Listing } from "@/features/marketplace/lib/listing";
 import { formatPrice, formatRelativeTime } from "@/shared/lib/format";
+import { BuyNowButton } from "./buy-now-button";
 import { ListingGallery } from "./listing-gallery";
 import { LocationMap } from "./location-map";
 import { MessageSellerDialog } from "./message-seller-dialog";
 
-export function ListingDetail({ listing }: { listing: Listing }) {
+export function ListingDetail({
+  listing,
+  canPurchase,
+}: {
+  listing: Listing;
+  canPurchase: boolean;
+}) {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col px-4 py-3 sm:px-6 lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden lg:py-4">
       <div className="flex min-w-0 shrink-0 items-center gap-2.5">
@@ -28,7 +35,11 @@ export function ListingDetail({ listing }: { listing: Listing }) {
       </div>
 
       <div className="mt-3 grid min-h-0 flex-1 gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)]">
-        <ListingGallery images={listing.images} title={listing.title} />
+        <ListingGallery
+          images={listing.images}
+          title={listing.title}
+          sold={listing.status === "sold"}
+        />
 
         <aside className="flex min-h-0 flex-col overflow-hidden rounded-card border border-border bg-surface">
           <div className="shrink-0 space-y-3 p-4">
@@ -36,6 +47,11 @@ export function ListingDetail({ listing }: { listing: Listing }) {
               <span className="inline-flex items-center rounded-md bg-primary-soft px-2 py-1 text-xs font-semibold text-primary-soft-foreground">
                 {listing.category}
               </span>
+              {listing.status === "sold" ? (
+                <span className="inline-flex items-center rounded-md bg-foreground px-2 py-1 text-xs font-semibold text-white">
+                  Sold
+                </span>
+              ) : null}
               <span className="inline-flex items-center gap-1">
                 <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 {listing.location}
@@ -70,8 +86,17 @@ export function ListingDetail({ listing }: { listing: Listing }) {
             </a>
           </section>
 
-          <div className="shrink-0 border-t border-border p-3">
-            <MessageSellerDialog listingId={listing.id} sellerEmail={listing.seller_email} />
+          <div className="shrink-0 space-y-2 border-t border-border p-3">
+            {listing.status === "available" && canPurchase ? (
+              <BuyNowButton listingId={listing.id} />
+            ) : null}
+            <MessageSellerDialog
+              listingId={listing.id}
+              sellerEmail={listing.seller_email}
+              buttonVariant={
+                listing.status === "available" && canPurchase ? "secondary" : "primary"
+              }
+            />
           </div>
         </aside>
       </div>

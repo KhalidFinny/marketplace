@@ -4,8 +4,17 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { cn } from "@/shared/lib/utils";
+import { SoldOverlay } from "../sold-overlay";
 
-export function ListingGallery({ images, title }: { images: string[]; title: string }) {
+export function ListingGallery({
+  images,
+  title,
+  sold = false,
+}: {
+  images: string[];
+  title: string;
+  sold?: boolean;
+}) {
   const [activeIndex, setActiveIndex] = useState(0);
   const hasMultiple = images.length > 1;
   const safeIndex = Math.min(activeIndex, images.length - 1);
@@ -43,10 +52,13 @@ export function ListingGallery({ images, title }: { images: string[]; title: str
             className={cn(
               "object-cover transition-opacity duration-200",
               index === safeIndex ? "opacity-100" : "pointer-events-none opacity-0",
+              sold && "grayscale",
             )}
             aria-hidden={index !== safeIndex}
           />
         ))}
+
+        {sold ? <SoldOverlay size="detail" /> : null}
 
         {hasMultiple ? (
           <>
@@ -92,7 +104,11 @@ export function ListingGallery({ images, title }: { images: string[]; title: str
                 alt=""
                 fill
                 sizes="80px"
-                className={cn("object-cover", index !== safeIndex && "opacity-75")}
+                className={cn(
+                  "object-cover",
+                  index !== safeIndex && "opacity-75",
+                  sold && "grayscale",
+                )}
               />
             </button>
           ))}
