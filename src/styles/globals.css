@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-figtree);
+}
+
+@theme {
+  --color-background: #f7f3f3;
+  --color-surface: #ffffff;
+  --color-foreground: #241417;
+  --color-muted-foreground: #6b5a5d;
+  --color-border: #ead9dc;
+  --color-primary: #c0262f;
+  --color-primary-hover: #a51d28;
+  --color-primary-dash: #d9a3ab;
+  --color-primary-soft: #fbe9ea;
+  --color-primary-soft-foreground: #7a1723;
+  --color-success: #166534;
+  --color-success-soft: #f0fdf4;
+  --color-success-border: #bbf7d0;
+  --color-destructive: #991b1b;
+  --color-destructive-soft: #fef2f2;
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    background-color: var(--color-background);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: #f5d3d7;
+  }
+
+  dialog::backdrop {
+    background-color: rgba(36, 20, 23, 0.45);
+  }
+}
+
+@layer utilities {
+  .sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .sidebar-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .sidebar-scroll::-webkit-scrollbar-track,
+  .sidebar-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+  }
+}
