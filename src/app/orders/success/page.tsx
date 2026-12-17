@@ -1,7 +1,6 @@
 import { CheckCircle2, ChevronLeft, Clock, PackageCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { OrderAutoRedirect } from "@/features/marketplace/components/orders/auto-redirect";
 import { UUID_PATTERN } from "@/features/marketplace/lib/listing";
 import {
   confirmCheckoutSessionForListing,
@@ -160,7 +159,6 @@ export default async function OrderSuccessPage({ searchParams }: OrderSuccessPag
         <div className="mt-5 flex flex-wrap gap-2">
           {state.kind === "confirmed" ? (
             <>
-              <OrderAutoRedirect href={`/listing/${state.order.listingId}`} />
               <Button asChild>
                 <Link href={`/listing/${state.order.listingId}`}>View listing</Link>
               </Button>
@@ -174,11 +172,6 @@ export default async function OrderSuccessPage({ searchParams }: OrderSuccessPag
             </Button>
           )}
         </div>
-        {state.kind === "confirmed" ? (
-          <p role="status" className="mt-3 text-xs text-muted-foreground">
-            Redirecting to the listing...
-          </p>
-        ) : null}
       </section>
     </main>
   );
